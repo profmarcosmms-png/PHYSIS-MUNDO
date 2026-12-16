@@ -13360,14 +13360,20 @@ body.ovopen .comboChip,body.ovopen .combo,body.ovopen .floatRew,body.ovopen .toa
   /* ----------------------------- armazenamento ---------------------------- */
   const mem = {};
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } } };
+  // Conexão "de fábrica" com a nuvem do professor — vem já pronta em todo aparelho (apiKey do Firebase não é segredo; a segurança real é das Regras do Firestore + exigir este e-mail no login Google).
+  const FACTORY_FIREBASE = JSON.stringify({ apiKey: 'AIzaSyAkDmBbRyoWd_fvF3V1F8S2A240qjgKF6I', authDomain: 'physis-mundo.firebaseapp.com', projectId: 'physis-mundo', storageBucket: 'physis-mundo.firebasestorage.app', messagingSenderId: '1029558682592', appId: '1:1029558682592:web:bc85c85186080bfbdd2185' });
+  const FACTORY_PROF_EMAIL = 'profmarcosmms@gmail.com';
   const DEF = () => ({
     aluno: { nome: '', turma: '', skin: 0, perfil: 'masculino', acc: {}, trail: '', win: 'v_comemorar', wins: ['v_comemorar'], badge: 'bd_none' },
     xp: 0, coins: 0, coinsTotal: 0, owned: {}, items: { dica: 0, meio: 0, tempo: 0 }, prog: {}, bloom: {}, certs: {}, achs: {}, stats: { caps: 0, capsOk: 0, study: 0, desOk: 0 }, results: [],
-    cfg: { escola: '', professor: '', logo: '', pin: '1234', limite: 40, anticola: null, som: true, firebase: '', liberarTodas: false, capturas: true, loginMat: true, reqFS: true, sessSoft: 0, sessHard: 40, sessWait: 0, rel: {}, turmas: [], url: '', token: '', profEmail: '', ano: 0 },
+    cfg: { escola: '', professor: '', logo: '', pin: '1234', limite: 40, anticola: null, som: true, firebase: FACTORY_FIREBASE, liberarTodas: false, capturas: true, loginMat: true, reqFS: true, sessSoft: 0, sessHard: 40, sessWait: 0, rel: {}, turmas: [], url: '', token: '', profEmail: FACTORY_PROF_EMAIL, ano: 0 },
     roster: [], anoSeen: 0
   });
   let DB = DEF();
   try { const raw = store.get(KEY); if (raw) { const o = JSON.parse(raw), d = DEF(); DB = Object.assign(d, o); DB.aluno = Object.assign(d.aluno, o.aluno); if (!Array.isArray(DB.aluno.wins) || !DB.aluno.wins.length) DB.aluno.wins = [DB.aluno.win || 'v_comemorar']; DB.cfg = Object.assign(d.cfg, o.cfg); if (o.cfg && o.cfg.sessHard === undefined && o.cfg.limite !== undefined) DB.cfg.sessHard = o.cfg.limite; DB.items = Object.assign(d.items, o.items); DB.stats = Object.assign(d.stats, o.stats); } } catch (e) { }
+  // Migração: aparelhos que já salvaram dados ANTES da nuvem de fábrica existir ficaram com firebase/profEmail vazios — aplica o padrão de fábrica para fechar a brecha de acesso livre ao Painel do Professor.
+  if (!(DB.cfg.firebase || '').trim()) DB.cfg.firebase = FACTORY_FIREBASE;
+  if (!(DB.cfg.profEmail || '').trim()) DB.cfg.profEmail = FACTORY_PROF_EMAIL;
   const save = () => store.set(KEY, JSON.stringify(DB));
   const inIframe = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
   const antiOn = () => DB.cfg.anticola === null || DB.cfg.anticola === undefined ? !inIframe : !!DB.cfg.anticola;
